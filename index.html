@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>コドンくじ</title>
+
+<style>
+
+body{
+    font-family: sans-serif;
+    background: linear-gradient(to bottom,#eff6ff,#f8fafc);
+    margin:0;
+    padding:20px;
+    text-align:center;
+}
+
+.container{
+    max-width:700px;
+    margin:auto;
+    background:white;
+    padding:30px 20px;
+    border-radius:24px;
+    box-shadow:0 8px 24px rgba(0,0,0,0.12);
+}
+
+h1{
+    margin-bottom:8px;
+}
+
+.subtitle{
+    color:#555;
+    margin-bottom:25px;
+    font-size:16px;
+}
+
+.explanation{
+    text-align:left;
+    background:#f8fafc;
+    border-radius:16px;
+    padding:18px;
+    line-height:1.9;
+    font-size:16px;
+    margin-bottom:30px;
+}
+
+.highlight{
+    font-weight:bold;
+    color:#1d4ed8;
+}
+
+.machine{
+    margin:30px auto;
+    padding:30px 10px;
+    border-radius:20px;
+    background:linear-gradient(to bottom,#dbeafe,#bfdbfe);
+    border:4px solid #60a5fa;
+}
+
+#slotContainer{
+    display:flex;
+    justify-content:center;
+    gap:14px;
+    margin-bottom:20px;
+}
+
+.slot{
+    width:90px;
+    height:110px;
+    background:white;
+    border-radius:18px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:58px;
+    font-weight:bold;
+    color:#1d4ed8;
+    box-shadow:0 4px 10px rgba(0,0,0,0.15);
+}
+
+button{
+    margin-top:10px;
+    font-size:24px;
+    padding:16px 28px;
+    border:none;
+    border-radius:16px;
+    background:#2563eb;
+    color:white;
+    cursor:pointer;
+    width:100%;
+    max-width:340px;
+    transition:0.2s;
+}
+
+button:hover{
+    opacity:0.92;
+}
+
+button:disabled{
+    background:#94a3b8;
+    cursor:not-allowed;
+}
+
+.section{
+    margin-top:32px;
+    text-align:left;
+}
+
+.section h2{
+    font-size:22px;
+    border-bottom:2px solid #ddd;
+    padding-bottom:8px;
+}
+
+.box{
+    background:#f8fafc;
+    padding:18px;
+    border-radius:14px;
+    line-height:1.8;
+    margin-top:12px;
+    font-size:18px;
+}
+
+.footer{
+    margin-top:35px;
+    color:#666;
+    font-size:14px;
+}
+
+.resultAnimation{
+    animation:pop 0.5s ease;
+}
+
+@keyframes pop{
+    0%{
+        transform:scale(0.7);
+    }
+    60%{
+        transform:scale(1.15);
+    }
+    100%{
+        transform:scale(1);
+    }
+}
+
+.flash{
+    animation:flashAnim 0.5s ease;
+}
+
+@keyframes flashAnim{
+    0%{
+        background:#fde68a;
+    }
+    100%{
+        background:white;
+    }
+}
+
+@media(max-width:600px){
+
+    .slot{
+        width:72px;
+        height:90px;
+        font-size:44px;
+    }
+
+    .box{
+        font-size:16px;
+    }
+
+    button{
+        font-size:20px;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>コドンくじ</h1>
+
+<div class="subtitle">
+2026五月祭 東大医学部企画
+</div>
+
+<div class="explanation">
+<span class="highlight">コドン</span>とは、RNAの塩基配列のうち、
+<span class="highlight">3文字</span>で1つのアミノ酸を指定する暗号の単位です。<br><br>
+例えば <span class="highlight">AUG</span> は「メチオニン」というアミノ酸を指定し、タンパク質合成の開始シグナルとしても働きます。<br><br>
+生物の細胞では、DNAの情報がRNAへ写し取られ、さらにコドンを読み取ることでタンパク質が作られています。
+</div>
+
+<div class="machine">
+
+<div id="slotContainer">
+    <div class="slot" id="slot1">?</div>
+    <div class="slot" id="slot2">?</div>
+    <div class="slot" id="slot3">?</div>
+</div>
+
+<button id="drawButton" onclick="drawCodon()">
+くじを引く
+</button>
+
+</div>
+
+<div class="section">
+<h2>アミノ酸</h2>
+<div class="box" id="amino">
+まだ引かれていません
+</div>
+</div>
+
+<div class="section">
+<h2>コドン解説</h2>
+<div class="box" id="codonInfo">
+まだ引かれていません
+</div>
+</div>
+
+<div class="footer">
+A / U / G / C からランダムに3文字を生成
+</div>
+
+</div>
+
+<script>
+
+const aminoInfo = {
+
+"Phe": "フェニルアラニン：芳香族アミノ酸。疎水性。",
+"Leu": "ロイシン：BCAA。筋代謝に重要。",
+"Ser": "セリン：リン酸化を受けやすい。",
+"Tyr": "チロシン：神経伝達物質前駆体。",
+"Cys": "システイン：ジスルフィド結合を形成。",
+"Trp": "トリプトファン：セロトニン前駆体。",
+"Pro": "プロリン：独特な環状構造。",
+"His": "ヒスチジン：酵素活性中心に多い。",
+"Gln": "グルタミン：窒素輸送に重要。",
+"Arg": "アルギニン：NO合成に関与。",
+"Ile": "イソロイシン：BCAAの一つ。",
+"Met": "メチオニン：翻訳開始コドン。",
+"Thr": "スレオニン：極性アミノ酸。",
+"Asn": "アスパラギン：糖鎖修飾に関与。",
+"Lys": "リシン：ヒストン修飾で重要。",
+"Val": "バリン：BCAAの一つ。",
+"Ala": "アラニン：糖代謝に関与。",
+"Asp": "アスパラギン酸：酸性アミノ酸。",
+"Glu": "グルタミン酸：主要興奮性神経伝達物質。",
+"Gly": "グリシン：最小のアミノ酸。",
+"STOP": "終止コドン：翻訳終了シグナル。"
+};
+
+const codonDescriptions = {
+
+"AUG":"開始コドン。翻訳開始シグナル。",
+"UAA":"終止コドンの一つ。",
+"UAG":"終止コドンの一つ。",
+"UGA":"終止コドンの一つ。"
+};
+
+const codonTable = {
+
+"UUU":"Phe","UUC":"Phe",
+"UUA":"Leu","UUG":"Leu",
+
+"UCU":"Ser","UCC":"Ser","UCA":"Ser","UCG":"Ser",
+
+"UAU":"Tyr","UAC":"Tyr",
+"UAA":"STOP","UAG":"STOP",
+
+"UGU":"Cys","UGC":"Cys",
+"UGA":"STOP","UGG":"Trp",
+
+"CUU":"Leu","CUC":"Leu","CUA":"Leu","CUG":"Leu",
+
+"CCU":"Pro","CCC":"Pro","CCA":"Pro","CCG":"Pro",
+
+"CAU":"His","CAC":"His",
+"CAA":"Gln","CAG":"Gln",
+
+"CGU":"Arg","CGC":"Arg","CGA":"Arg","CGG":"Arg",
+
+"AUU":"Ile","AUC":"Ile","AUA":"Ile",
+"AUG":"Met",
+
+"ACU":"Thr","ACC":"Thr","ACA":"Thr","ACG":"Thr",
+
+"AAU":"Asn","AAC":"Asn",
+"AAA":"Lys","AAG":"Lys",
+
+"AGU":"Ser","AGC":"Ser",
+"AGA":"Arg","AGG":"Arg",
+
+"GUU":"Val","GUC":"Val","GUA":"Val","GUG":"Val",
+
+"GCU":"Ala","GCC":"Ala","GCA":"Ala","GCG":"Ala",
+
+"GAU":"Asp","GAC":"Asp",
+"GAA":"Glu","GAG":"Glu",
+
+"GGU":"Gly","GGC":"Gly","GGA":"Gly","GGG":"Gly"
+};
+
+function playTone(freq,duration){
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    const oscillator = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+
+    oscillator.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+
+    oscillator.type = 'triangle';
+    oscillator.frequency.value = freq;
+
+    oscillator.start();
+
+    gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration/1000);
+
+    oscillator.stop(audioCtx.currentTime + duration/1000);
+}
+
+async function drawCodon(){
+
+    const button = document.getElementById("drawButton");
+    button.disabled = true;
+    button.textContent = "抽選中...";
+
+    const bases = ["A","U","G","C"];
+
+    let codon = "";
+
+    for(let i=1;i<=3;i++){
+
+        for(let j=0;j<8;j++){
+
+            const randomBase = bases[Math.floor(Math.random()*4)];
+            document.getElementById("slot"+i).textContent = randomBase;
+
+            playTone(300 + j*40,50);
+
+            await new Promise(resolve => setTimeout(resolve,70));
+        }
+
+        const finalBase = bases[Math.floor(Math.random()*4)];
+
+        codon += finalBase;
+
+        const slot = document.getElementById("slot"+i);
+
+        slot.textContent = finalBase;
+        slot.classList.remove("flash");
+        void slot.offsetWidth;
+        slot.classList.add("flash");
+
+        playTone(700,180);
+
+        await new Promise(resolve => setTimeout(resolve,300));
+    }
+
+    const amino = codonTable[codon];
+
+    const aminoText =
+        "<b>" + amino + "</b><br><br>" +
+        aminoInfo[amino];
+
+    let codonText =
+        codonDescriptions[codon] ||
+        codon + " は " + amino + " をコードするコドン。";
+
+    if(codon === "AUG"){
+        codonText += "<br><br><b>翻訳開始シグナルです！</b>";
+    }
+
+    if(amino === "STOP"){
+        codonText += "<br><br><b>タンパク質合成終了！</b>";
+    }
+
+    document.getElementById("amino").innerHTML = aminoText;
+    document.getElementById("codonInfo").innerHTML = codonText;
+
+    document.getElementById("slot1").classList.add("resultAnimation");
+    document.getElementById("slot2").classList.add("resultAnimation");
+    document.getElementById("slot3").classList.add("resultAnimation");
+
+    button.textContent = "抽選終了";
+}
+
+</script>
+
+</body>
+</html>
